@@ -37,11 +37,11 @@
   let mouseRadius = 180;
   let grain = null;
   let startTime = performance.now();
-  const startupMessageStarted = startTime;
-  const STARTUP_MESSAGE_MS = 1800;
   let startupMessageActive = false;
-  let startupMessageFinishing = false;
   let startupMessageImage = null;
+  let startupPhoto = null;
+  let startupPhotoSettings = null;
+  let startupPhotoReady = false;
   let debug = false;
 
   // Mouse: raw position, a smoothed position that glides after it, and a 0..1
@@ -76,17 +76,6 @@
     text.fillText("I LOVE YOU", source.width / 2, source.height / 2 - lineHeight / 2);
     text.fillText("MERI FANTA", source.width / 2, source.height / 2 + lineHeight / 2);
     return source;
-  }
-
-  function finishStartupMessage(callback) {
-    if (!startupMessageActive || startupMessageFinishing) return;
-    startupMessageFinishing = true;
-    const delay = Math.max(0, STARTUP_MESSAGE_MS - (performance.now() - startupMessageStarted));
-    setTimeout(() => {
-      startupMessageActive = false;
-      startupMessageFinishing = false;
-      callback();
-    }, delay);
   }
 
   // Is point (x, y) inside the polygon [[x, y], ...]?
@@ -686,29 +675,32 @@
   function load(src, newSettings) {
     const img = new Image();
     img.onload = () => {
+      if (startupMessageActive) {
+        startupPhoto = img;
+        startupPhotoSettings = newSettings || window.PORTRAIT_SETTINGS || {};
+        startupPhotoReady = true;
+        enterButton.disabled = false;
+        enterButton.textContent = "ENTER SITE";
+        return;
+      }
       const showPhoto = () => {
         image = img;
         if (newSettings) settings = newSettings;
         startTime = performance.now();
         build();
       };
-      if (startupMessageActive) finishStartupMessage(showPhoto);
-      else showPhoto();
+      showPhoto();
     };
     img.onerror = () => {
-      const showError = () => {
-        if (image === startupMessageImage) {
-          startupMessageActive = false;
-          image = null;
-          cells = [];
-          settings = window.PORTRAIT_SETTINGS || {};
-          build();
-        }
+      if (startupMessageActive) {
+        startupPhotoReady = true;
+        enterButton.disabled = false;
+        enterButton.textContent = "CONTINUE";
+        showToast("Couldn't load the portrait image. Continue to choose a photo.");
+      } else {
         if (!image && welcome) welcome.hidden = false;
         showToast("Couldn't load the portrait image. Choose a valid JPEG, PNG, WebP or GIF file.");
-      };
-      if (startupMessageActive) finishStartupMessage(showError);
-      else showError();
+      }
     };
     img.src = src;
   }
@@ -717,7 +709,26 @@
   // Nothing is uploaded anywhere: the photo is read and drawn right here on your computer.
   const welcome = document.getElementById("welcome");
   const toast = document.getElementById("toast");
+  const enterButton = document.getElementById("enter-site");
   const showToast = (html) => { toast.innerHTML = html; toast.hidden = !html; };
+
+  function enterSite() {
+    if (!startupMessageActive || !startupPhotoReady) return;
+    startupMessageActive = false;
+    enterButton.hidden = true;
+    if (startupPhoto) {
+      image = startupPhoto;
+      settings = startupPhotoSettings;
+      startTime = performance.now();
+    } else {
+      image = null;
+      cells = [];
+      settings = window.PORTRAIT_SETTINGS || {};
+      if (welcome) welcome.hidden = false;
+    }
+    build();
+  }
+  enterButton.addEventListener("click", enterSite);
 
   function loadFile(file) {
     if (!file || !file.type.startsWith("image/")) return;
@@ -823,13 +834,9 @@
   if (window.PORTRAIT_SRC) {
     load(window.PORTRAIT_SRC, window.PORTRAIT_SETTINGS || {});
   } else {
-    finishStartupMessage(() => {
-      image = null;
-      cells = [];
-      settings = window.PORTRAIT_SETTINGS || {};
-      build();
-      if (welcome) welcome.hidden = false;
-    });
+    startupPhotoReady = true;
+    enterButton.disabled = false;
+    enterButton.textContent = "ENTER SITE";
   }
   requestAnimationFrame(frame);
 })();
