@@ -193,7 +193,7 @@
         const lum = clamp(base + detail * 1.6, 0, 1);
 
         const cell = { c, r, R, G, B, lum };
-        if (isStartupMessage) cell.messageInk = 0.2;
+        if (isStartupMessage) cell.messageInk = 0.45;
         // Face oval distance (1 = on the edge). Hair = darker cells outside the face.
         const fd = Math.hypot((c - fcx) / (face.w * cols), (r - fcy) / (face.h * rows));
         const onBody = (settings.body || []).some((poly) => pointInPoly(c / cols, r / rows, poly));
