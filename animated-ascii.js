@@ -74,7 +74,7 @@
     text.textBaseline = "alphabetic";
     text.fillStyle = "rgb(150,150,150)";
     text.strokeStyle = text.fillStyle;
-    text.lineWidth = size * 0.12;
+    text.lineWidth = size * 0.08;
     text.lineJoin = "round";
     for (const [line, centerY] of [
       ["I LOVE YOU", source.height / 2 - lineHeight / 2],
@@ -143,7 +143,7 @@
     // photo's border (flood fill), so plain white backdrops disappear too.
     const isBackdrop = (c, r) => {
       const j = (r * cols + c) * 4;
-      if (px[j + 3] < (isStartupMessage ? 32 : 200)) return true;
+      if (px[j + 3] < (isStartupMessage ? 128 : 200)) return true;
       const sat = Math.max(px[j], px[j + 1], px[j + 2]) - Math.min(px[j], px[j + 1], px[j + 2]);
       return lumAt(c, r) > 0.8 && sat < 30;
     };
