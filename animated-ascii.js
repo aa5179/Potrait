@@ -24,6 +24,19 @@
 
   const canvas = document.getElementById("portrait");
   const ctx = canvas.getContext("2d");
+  const loading = document.getElementById("loading");
+  const loadingStarted = performance.now();
+  let loadingFinished = false;
+
+  function finishLoading() {
+    if (!loading || loadingFinished) return;
+    loadingFinished = true;
+    const minVisibleMs = 1300;
+    setTimeout(() => {
+      loading.classList.add("is-hidden");
+      setTimeout(() => { loading.hidden = true; }, 500);
+    }, Math.max(0, minVisibleMs - (performance.now() - loadingStarted)));
+  }
 
   let settings = window.PORTRAIT_SETTINGS || {};
   let theme = localStorage.getItem("ascii-theme") || "dark"; // "dark" | "paper"
@@ -658,10 +671,12 @@
       if (newSettings) settings = newSettings;
       startTime = performance.now();
       build();
+      finishLoading();
     };
     img.onerror = () => {
       if (!image && welcome) welcome.hidden = false;
       showToast("Couldn't load the portrait image. Choose a valid JPEG, PNG, WebP or GIF file.");
+      finishLoading();
     };
     img.src = src;
   }
@@ -760,6 +775,9 @@
 
   build();   // size the canvas right away, even before a photo is chosen
   if (window.PORTRAIT_SRC) load(window.PORTRAIT_SRC);
-  else if (welcome) welcome.hidden = false;   // no photo yet: show the "choose a photo" screen
+  else {
+    if (welcome) welcome.hidden = false;   // no photo yet: show the "choose a photo" screen
+    finishLoading();
+  }
   requestAnimationFrame(frame);
 })();
