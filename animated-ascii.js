@@ -97,6 +97,7 @@
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     stage = { x: 0, y: 0, w: W, h: H };
     if (!image) return;
+    const isStartupMessage = image === startupMessageImage;
 
     // The scene fills the whole window: no bars or frame, the backdrop runs edge to edge.
     stage = { x: 0, y: 0, w: W, h: H };
@@ -132,7 +133,7 @@
     // photo's border (flood fill), so plain white backdrops disappear too.
     const isBackdrop = (c, r) => {
       const j = (r * cols + c) * 4;
-      if (px[j + 3] < 200) return true;
+      if (px[j + 3] < (isStartupMessage ? 32 : 200)) return true;
       const sat = Math.max(px[j], px[j + 1], px[j + 2]) - Math.min(px[j], px[j + 1], px[j + 2]);
       return lumAt(c, r) > 0.8 && sat < 30;
     };
@@ -172,8 +173,8 @@
     for (let r = 0; r < rows; r++) {
       for (let c = 0; c < cols; c++) {
         const i = (r * cols + c) * 4;
-        // Skip the background, and trim one cell off its edge to remove halos.
-        if (bgAt(c, r) || bgAt(c - 1, r) || bgAt(c + 1, r) || bgAt(c, r - 1) || bgAt(c, r + 1)) continue;
+        // Keep thin message strokes intact; photos get a one-cell halo trim.
+        if (bgAt(c, r) || (!isStartupMessage && (bgAt(c - 1, r) || bgAt(c + 1, r) || bgAt(c, r - 1) || bgAt(c, r + 1)))) continue;
         const R = px[i], G = px[i + 1], B = px[i + 2];
         // Brightness, with local contrast boosted so hair strands and features pop.
         const base = lumAt(c, r);
@@ -236,9 +237,8 @@
     const lo = sorted[Math.floor(sorted.length * 0.03)] || 0, hi = sorted[Math.floor(sorted.length * 0.97)] || 1;
     for (const k of cells) if (!k.hand) k.lum = clamp((k.lum - lo) / (hi - lo || 1), 0, 1);
 
-    // Feather: how many cells each character is from the background (or the photo's edge).
-    // Characters near the edge fade out, so the portrait melts into the backdrop.
-    const FEATHER = Math.round(60 / cellH);   // ~60px soft edge, whatever the character size
+    // Feather photo edges into the backdrop; keep the synthetic message strokes solid.
+    const FEATHER = isStartupMessage ? 1 : Math.round(60 / cellH);
     const dist = new Float32Array(cols * rows).fill(FEATHER);
     const queue = [];
     for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
@@ -266,7 +266,7 @@
       }
     }
 
-    addFlyaways();
+    if (!isStartupMessage) addFlyaways();
     applyTheme();
     buildEyes();
   }
