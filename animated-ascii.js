@@ -71,10 +71,20 @@
     const lineHeight = size * 1.45;
     text.font = `bold ${size}px ${FONT}`;
     text.textAlign = "center";
-    text.textBaseline = "middle";
+    text.textBaseline = "alphabetic";
     text.fillStyle = "rgb(150,150,150)";
-    text.fillText("I LOVE YOU", source.width / 2, source.height / 2 - lineHeight / 2);
-    text.fillText("MERI FANTA", source.width / 2, source.height / 2 + lineHeight / 2);
+    text.strokeStyle = text.fillStyle;
+    text.lineWidth = size * 0.12;
+    text.lineJoin = "round";
+    for (const [line, centerY] of [
+      ["I LOVE YOU", source.height / 2 - lineHeight / 2],
+      ["MERI FANTA", source.height / 2 + lineHeight / 2]
+    ]) {
+      const metrics = text.measureText(line);
+      const baseline = centerY + (metrics.actualBoundingBoxAscent - metrics.actualBoundingBoxDescent) / 2;
+      text.strokeText(line, source.width / 2, baseline);
+      text.fillText(line, source.width / 2, baseline);
+    }
     return source;
   }
 
@@ -235,7 +245,10 @@
     // Stretch the tones so the darkest 3% and brightest 3% use the full ramp.
     const sorted = cells.map((k) => k.lum).sort((a, b) => a - b);
     const lo = sorted[Math.floor(sorted.length * 0.03)] || 0, hi = sorted[Math.floor(sorted.length * 0.97)] || 1;
-    for (const k of cells) if (!k.hand) k.lum = clamp((k.lum - lo) / (hi - lo || 1), 0, 1);
+    for (const k of cells) {
+      if (k.hand) continue;
+      k.lum = isStartupMessage ? 1 : clamp((k.lum - lo) / (hi - lo || 1), 0, 1);
+    }
 
     // Feather photo edges into the backdrop; keep the synthetic message strokes solid.
     const FEATHER = isStartupMessage ? 1 : Math.round(60 / cellH);
