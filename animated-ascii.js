@@ -193,6 +193,7 @@
         const lum = clamp(base + detail * 1.6, 0, 1);
 
         const cell = { c, r, R, G, B, lum };
+        if (isStartupMessage) cell.messageInk = 0.2;
         // Face oval distance (1 = on the edge). Hair = darker cells outside the face.
         const fd = Math.hypot((c - fcx) / (face.w * cols), (r - fcy) / (face.h * rows));
         const onBody = (settings.body || []).some((poly) => pointInPoly(c / cols, r / rows, poly));
@@ -356,7 +357,7 @@
       // High contrast: shadows thin out, skin and highlights become bright solid glyphs.
       const n = clamp(((theme === "dark" ? lum : 1 - lum) - 0.04) / 0.92, 0, 1);
       // Dark hair still gets light strokes; edge characters get lighter so the outline dissolves.
-      const ink = (0.2 + 0.8 * Math.pow(n, 0.85)) * (0.45 + 0.55 * cell.fade);
+      const ink = cell.messageInk ?? (0.2 + 0.8 * Math.pow(n, 0.85)) * (0.45 + 0.55 * cell.fade);
       cell.ink = ink;
       cell.ch = cell.wisp || RAMP[clamp(Math.round(ink * (RAMP.length - 1)), 0, RAMP.length - 1)];
 
