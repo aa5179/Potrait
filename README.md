@@ -28,7 +28,7 @@ your photo into a file the page can load. It needs [Node.js](https://nodejs.org)
 1. Copy your photo into this folder, e.g. `my-photo.jpg`.
 2. In a terminal, in this folder, run:
    ```bash
-   node tools/embed-photo.js my-photo.jpg
+   node embed-photo.js my-photo.jpg
    ```
    This creates **`my-portrait.js`** (your photo + settings).
 3. Open `index.html`, press **`C`** and click your eyes and chin. The page shows a block of
@@ -118,7 +118,7 @@ In `animated-ascii.js` you can also change:
 | `animated-ascii.js` | Everything else: photo → characters, animation, interaction (commented) |
 | `portrait.js` | Default settings, no photo (safe to commit) |
 | `my-portrait.js` | *Created by you*: your photo + settings (git-ignored) |
-| `tools/embed-photo.js` | Bakes a photo into `my-portrait.js` |
+| `embed-photo.js` | Bakes a photo into `my-portrait.js` |
 
 ## How it works
 

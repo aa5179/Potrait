@@ -659,6 +659,10 @@
       startTime = performance.now();
       build();
     };
+    img.onerror = () => {
+      if (!image && welcome) welcome.hidden = false;
+      showToast("Couldn't load the portrait image. Choose a valid JPEG, PNG, WebP or GIF file.");
+    };
     img.src = src;
   }
 
