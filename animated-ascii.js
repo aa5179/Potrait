@@ -24,19 +24,6 @@
 
   const canvas = document.getElementById("portrait");
   const ctx = canvas.getContext("2d");
-  const loading = document.getElementById("loading");
-  const loadingStarted = performance.now();
-  let loadingFinished = false;
-
-  function finishLoading() {
-    if (!loading || loadingFinished) return;
-    loadingFinished = true;
-    const minVisibleMs = 1300;
-    setTimeout(() => {
-      loading.classList.add("is-hidden");
-      setTimeout(() => { loading.hidden = true; }, 500);
-    }, Math.max(0, minVisibleMs - (performance.now() - loadingStarted)));
-  }
 
   let settings = window.PORTRAIT_SETTINGS || {};
   let theme = localStorage.getItem("ascii-theme") || "dark"; // "dark" | "paper"
@@ -50,6 +37,11 @@
   let mouseRadius = 180;
   let grain = null;
   let startTime = performance.now();
+  const startupMessageStarted = startTime;
+  const STARTUP_MESSAGE_MS = 1800;
+  let startupMessageActive = false;
+  let startupMessageFinishing = false;
+  let startupMessageImage = null;
   let debug = false;
 
   // Mouse: raw position, a smoothed position that glides after it, and a 0..1
@@ -69,6 +61,33 @@
     const s = Math.sin(a * 127.1 + b * 311.7 + c * 74.7) * 43758.5453;
     return s - Math.floor(s);
   };
+
+  function createStartupMessage() {
+    const source = document.createElement("canvas");
+    source.width = Math.max(1, Math.round(window.innerWidth * 2));
+    source.height = Math.max(1, Math.round(window.innerHeight * 2));
+    const text = source.getContext("2d");
+    const size = Math.min(source.width * 0.07, source.height * 0.095);
+    const lineHeight = size * 1.45;
+    text.font = `bold ${size}px ${FONT}`;
+    text.textAlign = "center";
+    text.textBaseline = "middle";
+    text.fillStyle = "rgb(150,150,150)";
+    text.fillText("I LOVE YOU", source.width / 2, source.height / 2 - lineHeight / 2);
+    text.fillText("MERI FANTA", source.width / 2, source.height / 2 + lineHeight / 2);
+    return source;
+  }
+
+  function finishStartupMessage(callback) {
+    if (!startupMessageActive || startupMessageFinishing) return;
+    startupMessageFinishing = true;
+    const delay = Math.max(0, STARTUP_MESSAGE_MS - (performance.now() - startupMessageStarted));
+    setTimeout(() => {
+      startupMessageActive = false;
+      startupMessageFinishing = false;
+      callback();
+    }, delay);
+  }
 
   // Is point (x, y) inside the polygon [[x, y], ...]?
   const pointInPoly = (x, y, poly) => {
@@ -667,16 +686,29 @@
   function load(src, newSettings) {
     const img = new Image();
     img.onload = () => {
-      image = img;
-      if (newSettings) settings = newSettings;
-      startTime = performance.now();
-      build();
-      finishLoading();
+      const showPhoto = () => {
+        image = img;
+        if (newSettings) settings = newSettings;
+        startTime = performance.now();
+        build();
+      };
+      if (startupMessageActive) finishStartupMessage(showPhoto);
+      else showPhoto();
     };
     img.onerror = () => {
-      if (!image && welcome) welcome.hidden = false;
-      showToast("Couldn't load the portrait image. Choose a valid JPEG, PNG, WebP or GIF file.");
-      finishLoading();
+      const showError = () => {
+        if (image === startupMessageImage) {
+          startupMessageActive = false;
+          image = null;
+          cells = [];
+          settings = window.PORTRAIT_SETTINGS || {};
+          build();
+        }
+        if (!image && welcome) welcome.hidden = false;
+        showToast("Couldn't load the portrait image. Choose a valid JPEG, PNG, WebP or GIF file.");
+      };
+      if (startupMessageActive) finishStartupMessage(showError);
+      else showError();
     };
     img.src = src;
   }
@@ -771,13 +803,33 @@
     if (k === "escape" && calib) { calib = null; showToast(""); }
   });
   let resizeTimer;
-  window.addEventListener("resize", () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(build, 150); });
+  window.addEventListener("resize", () => {
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(() => {
+      if (image === startupMessageImage) image = startupMessageImage = createStartupMessage();
+      build();
+    }, 150);
+  });
 
   build();   // size the canvas right away, even before a photo is chosen
-  if (window.PORTRAIT_SRC) load(window.PORTRAIT_SRC);
-  else {
-    if (welcome) welcome.hidden = false;   // no photo yet: show the "choose a photo" screen
-    finishLoading();
+  startupMessageActive = true;
+  settings = {
+    face: { x: 0.5, y: 0.5, w: 0.95, h: 0.8 },
+    wind: { x: 0, y: 0 },
+    eyes: [], body: [], hand: [], fingers: []
+  };
+  image = startupMessageImage = createStartupMessage();
+  build();
+  if (window.PORTRAIT_SRC) {
+    load(window.PORTRAIT_SRC, window.PORTRAIT_SETTINGS || {});
+  } else {
+    finishStartupMessage(() => {
+      image = null;
+      cells = [];
+      settings = window.PORTRAIT_SETTINGS || {};
+      build();
+      if (welcome) welcome.hidden = false;
+    });
   }
   requestAnimationFrame(frame);
 })();
